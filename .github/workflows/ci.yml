@@ -21,6 +21,21 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.m2"
+          cat > "$HOME/.m2/settings.xml" <<'EOF'
+          <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+            <mirrors>
+              <mirror>
+                <id>central</id>
+                <name>Google mirror of Maven Central</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
       - name: Test with bounded repository retries
         run: |
           for attempt in 1 2 3; do
