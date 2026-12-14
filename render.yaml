@@ -9,7 +9,6 @@ services:
     dockerContext: .
     healthCheckPath: /actuator/health/liveness
     autoDeployTrigger: checksPass
-    maxShutdownDelaySeconds: 120
     envVars:
       - key: DATABASE_URL
         sync: false
