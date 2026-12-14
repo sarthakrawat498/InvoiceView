@@ -31,6 +31,68 @@ The repository contains:
 
 Current delivery status is tracked in [Delivery Roadmap](docs/ROADMAP.md).
 
+### System architecture
+
+```mermaid
+flowchart LR
+    Clerk[Accounts clerk] -->|HTTPS| UI[React review UI]
+    UI -->|Multipart upload / JSON corrections| API[Spring Boot API]
+
+    subgraph Backend[Trusted backend boundary]
+        API --> Guard[File signature, size and page checks]
+        Guard --> Prep[PDFBox text extraction / scan rendering]
+        API --> Checks[Date, GSTIN, arithmetic and duplicate checks]
+        Checks --> Tx[Per-invoice database transaction]
+        API --> Signer[Short-lived document URL signer]
+    end
+
+    Prep -->|Extracted text or scan-page images| AI[Spring AI]
+    AI -->|Server-side API key| OpenRouter[OpenRouter model]
+    API -->|Private object operations| Storage[(Neon Object Storage)]
+    Tx --> Database[(Neon PostgreSQL)]
+    Signer --> Storage
+    Signer -->|10-minute signed URL| UI
+
+    Secrets[Deployment secret store] -.-> API
+    Secrets -.-> AI
+    Secrets -.-> Storage
+```
+
+### Per-invoice data flow
+
+```mermaid
+sequenceDiagram
+    actor Clerk
+    participant UI as React UI
+    participant API as Spring Boot
+    participant S3 as Private storage
+    participant Local as Local document checks
+    participant LLM as OpenRouter
+    participant DB as PostgreSQL
+
+    Clerk->>UI: Select up to five invoices
+    UI->>API: POST multipart batch
+    loop Each invoice independently
+        API->>Local: Verify magic bytes, size and PDF page count
+        API->>S3: Store original under generated object key
+        API->>Local: Extract digital text or render scan-like pages
+        API->>LLM: Send constrained text/images and JSON schema
+        LLM-->>API: Candidate structured fields
+        API->>Local: Normalize and run deterministic checks
+        API->>DB: Lock duplicate identity and commit invoice graph
+        alt Any stage fails
+            API->>S3: Delete uploaded object as compensation
+            API->>DB: Record retryable FAILED result
+        end
+    end
+    API-->>UI: Ordered success/failure results
+    Clerk->>UI: Compare source and correct fields
+    UI->>API: PUT corrections
+    API->>DB: Revalidate, recheck duplicates and commit
+```
+
+The deployment threat model and checklist are in [Security & Deployment](docs/SECURITY.md). CORS restricts browser origins but is not authentication.
+
 The backend extracts text locally from digital PDF pages and sends only text-sparse/scanned pages as 150-DPI grayscale images. It then submits a constrained request through Spring AI's OpenAI-compatible client, with OpenRouter configured as the base API. Results are mapped into a canonical relational model, checked locally for dates, GSTIN checksum, arithmetic and duplicates, and returned to the review UI. Free-tier model calls run one at a time by default for reliability; concurrency remains configurable.
 
 Each invoice completes independently. Object upload and AI extraction happen before a short database transaction. A successful response is emitted only after validation, duplicate checking, line-item persistence and invoice persistence all complete. If preparation or persistence fails, the uploaded object is deleted as compensation and that file receives a `FAILED` record. This is application-level compensation rather than a distributed transaction across PostgreSQL, S3 and OpenRouter.
@@ -90,6 +152,10 @@ mvn test
 
 cd ../frontend
 npm run build
+npm audit
+
+# Requires an NVD API key for a practical first run
+mvn org.owasp:dependency-check-maven:check -DnvdApiKey=$NVD_API_KEY
 ```
 
 ### API overview
@@ -102,7 +168,7 @@ npm run build
 
 ## How I checked it works
 
-- The backend passes 20 offline tests covering normalization, validation, local discount derivation, document routing, schema generation, timeout configuration, per-file failure isolation and storage compensation.
+- The backend passes 21 offline tests covering normalization, validation, local discount derivation, document routing, schema generation, security headers, timeout configuration, per-file failure isolation and storage compensation.
 - The frontend passes strict TypeScript compilation and creates a production Vite bundle.
 - Flyway owns the database schema; Hibernate validates rather than mutates it.
 - A live startup verified the Neon PostgreSQL connection, applied Flyway schema v4, and returned `UP` only after the private bucket health check passed.
