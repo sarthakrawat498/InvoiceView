@@ -1,6 +1,6 @@
 # Delivery Roadmap
 
-Status: **7 of 8 phases complete. Phase 8 remains.**
+Status: **7 of 8 phases complete. Phase 8 is in progress.**
 
 | Phase | Outcome | Status |
 |---:|---|---|
@@ -11,7 +11,7 @@ Status: **7 of 8 phases complete. Phase 8 remains.**
 | 5 | Add arithmetic, required-field, date, GSTIN, and duplicate checks | Complete |
 | 6 | Build the clerk review UI, source preview, corrections, and rechecking | Complete |
 | 7 | Run 5+ invoices, record every mismatch, harden edge cases, and add regression tests | Complete; five synthetic invoices and 32 line items verified |
-| 8 | Deploy frontend/backend, configure production secrets/CORS, record demo, and finalize submission links | Not started |
+| 8 | Deploy frontend/backend, configure production secrets/CORS, record demo, and finalize submission links | In progress; Render container and Blueprint prepared |
 
 Phase 7 uses observed results rather than treating a green build as extraction evidence. The unpinned free router failed four of five files, while the pinned compatible route completed all five; both outcomes are retained in the verification log.
 

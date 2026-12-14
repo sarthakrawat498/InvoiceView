@@ -166,9 +166,26 @@ mvn org.owasp:dependency-check-maven:check -DnvdApiKey=$NVD_API_KEY
 - `PUT /api/invoices/{id}`: save clerk corrections and rerun validation/duplicate checks.
 - `GET /api/invoices/{id}/document-access`: create a short-lived URL for the private original.
 
+### Free challenge deployment
+
+The production container builds React, embeds the static bundle in Spring Boot and runs both from one Render URL. This avoids placing secrets in frontend configuration and supports the application's long-running extraction request.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sarthakrawat498/InvoiceView)
+
+Render reads `render.yaml` and asks for these secret values:
+
+- `DATABASE_URL`
+- `OPENROUTER_API_KEY`
+- `AWS_ENDPOINT_URL_S3`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_REGION`
+
+The expected service URL is `https://invoiceview-sarthak-rawat.onrender.com`. If the service name changes, update both `name` and `FRONTEND_ORIGIN` in `render.yaml`. The free service sleeps after 15 idle minutes, so allow about a minute for the first cold start. Deployment limitations and the synthetic-data-only verdict are documented in [Security & Deployment](docs/SECURITY.md).
+
 ## How I checked it works
 
-- The backend passes 21 offline tests covering normalization, validation, local discount derivation, document routing, schema generation, security headers, timeout configuration, per-file failure isolation and storage compensation.
+- The backend passes 22 offline tests covering normalization, validation, local discount derivation, document routing, schema generation, security headers, timeout configuration, per-file failure isolation and storage compensation.
 - The frontend passes strict TypeScript compilation and creates a production Vite bundle.
 - Flyway owns the database schema; Hibernate validates rather than mutates it.
 - A live startup verified the Neon PostgreSQL connection, applied Flyway schema v4, and returned `UP` only after the private bucket health check passed.
@@ -194,4 +211,8 @@ The application itself uses an AI model through OpenRouter to extract candidate 
 - Cross-check vendors and purchase orders against council master data.
 - Add regional-language test coverage and accessibility testing with clerks.
 - Calibrate document-quality indicators using a larger labelled dataset.
+
+## Demo: deployment pending
+
+The live URL and 3–5 minute walkthrough will be added after the Render Blueprint succeeds.
 

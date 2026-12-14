@@ -22,4 +22,17 @@ class SecurityHeadersFilterTest {
         assertThat(response.getHeader("X-Frame-Options")).isEqualTo("DENY");
         assertThat(response.getHeader("Referrer-Policy")).isEqualTo("no-referrer");
     }
+
+    @Test
+    void appliesAFrontendPolicyThatAllowsPrivateDocumentPreviews() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/");
+        var response = new MockHttpServletResponse();
+
+        new SecurityHeadersFilter().doFilter(request, response, new MockFilterChain());
+
+        assertThat(response.getHeader("Cache-Control")).isNull();
+        assertThat(response.getHeader("Content-Security-Policy"))
+                .contains("default-src 'self'", "fonts.googleapis.com", "fonts.gstatic.com",
+                        "object-src https:", "frame-src https:");
+    }
 }

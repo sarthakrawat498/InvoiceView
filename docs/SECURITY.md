@@ -23,7 +23,7 @@ The OpenRouter, database and object-storage secrets stay in the Spring Boot proc
 | Repository secret scan | No real OpenRouter/AWS-style credentials found outside ignored environment files; only documented placeholders matched |
 | Environment files | `backend/.env` and `frontend/.env` are ignored by Git |
 | Frontend dependency audit | `npm audit` reported 0 known vulnerabilities across 71 dependencies |
-| Backend tests | 21 offline tests passed; one opt-in Neon integration test is skipped by default |
+| Backend tests | 22 offline tests passed; one opt-in Neon integration test is skipped by default |
 | Backend vulnerability audit | OWASP Dependency-Check 13.1.0 was started but not completed because the initial 445,873-record NVD sync requires an NVD API key and warned it would take a very long time |
 | Browser/API headers | API responses use `no-store`, `nosniff`, frame denial, no-referrer, restrictive permissions and API-only CSP headers |
 | CORS | Restricted to one configured origin and only GET, POST, PUT and OPTIONS |
@@ -55,3 +55,11 @@ Secrets could still leak through a committed `.env`, deployment logs, screenshot
 - Verify the hosting provider allows requests longer than the 120-second AI timeout; otherwise uploads can be terminated by the platform before the application responds.
 - Run the smoke test, health check, five-invoice verification set and document-access check against the deployed URLs.
 - Run OWASP Dependency-Check with an NVD API key or enable an equivalent host/GitHub dependency scanner before announcing the deployment.
+
+## Selected challenge deployment
+
+The repository packages React and Spring Boot into one Docker image and deploys it as one Render web service. This keeps browser API calls same-origin, prevents frontend secret configuration, and avoids a serverless request-duration limit. Render currently documents up to 100 minutes for web-service HTTP responses; InvoiceView limits its OpenRouter request to 120 seconds.
+
+The free service has 512 MB RAM, 0.1 CPU, may restart, and sleeps after 15 idle minutes. A cold request can therefore take roughly a minute before invoice processing begins. The image limits the JVM to 70% of container memory, uses Serial GC and one active processor. Render's liveness check avoids querying Neon or object storage on every platform health probe.
+
+The deployment Blueprint intentionally contains no secrets. Render prompts for `DATABASE_URL`, `OPENROUTER_API_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION` during setup.

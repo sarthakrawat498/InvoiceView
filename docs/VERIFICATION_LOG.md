@@ -54,7 +54,7 @@ After pinning `nvidia/nemotron-3.5-super-vl:free`, all five invoices succeeded i
 | Object compensation | Unit test confirms an uploaded object is deleted when extraction fails |
 | Digital/scanned PDF routing | Tests confirm digital text stays local and scan-like pages use vision media |
 | Frontend production build | TypeScript and Vite build complete successfully |
-| Backend build | 21 offline tests pass on Java 25 with the application compiled for Java 21; one live-only test is skipped by default |
+| Backend build | 22 offline tests pass on Java 25 with the application compiled for Java 21; one live-only test is skipped by default |
 | Neon PostgreSQL | Live integration checks connected successfully; Flyway validated four migrations and confirmed schema v4 |
 | Concurrent duplicate protection | Live integration test acquired the transaction-scoped PostgreSQL advisory lock used by duplicate checking |
 | Private object storage | Application health returned `UP` with the Neon bucket health contributor enabled |
