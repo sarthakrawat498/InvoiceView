@@ -8,10 +8,14 @@ RUN npm run build
 FROM maven:3.9.11-eclipse-temurin-21 AS backend-build
 WORKDIR /workspace/backend
 COPY backend/pom.xml ./
-RUN mvn -B dependency:go-offline
+RUN for attempt in 1 2 3; do \
+      mvn -B -Dmaven.wagon.http.retryHandler.count=5 dependency:go-offline && exit 0; \
+      sleep $((attempt * 20)); \
+    done; \
+    exit 1
 COPY backend/src ./src
 COPY --from=frontend-build /workspace/frontend/dist ./src/main/resources/static
-RUN mvn -B -DskipTests package
+RUN mvn -B -Dmaven.wagon.http.retryHandler.count=5 -DskipTests package
 
 FROM eclipse-temurin:21-jre-jammy
 RUN useradd --system --uid 10001 --create-home invoiceview
